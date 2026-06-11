@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英文單字大挑戰 🚀</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+
+  :root {
+    --bg: #0f0c29;
+    --card: #1e1b4b;
+    --card2: #1a1a3e;
+    --accent1: #f59e0b;
+    --accent2: #8b5cf6;
+    --correct: #10b981;
+    --wrong: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: radial-gradient(white 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.05;
+    pointer-events: none;
+  }
+
+  .container { max-width: 820px; margin: 0 auto; padding: 20px; }
+
+  header { text-align: center; padding: 30px 0 10px; }
+  header h1 {
+    font-size: 2.4rem; font-weight: 900;
+    background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -1px; line-height: 1.2;
+  }
+  header p { color: var(--muted); margin-top: 8px; font-size: 1rem; }
+
+  .progress-wrap {
+    background: var(--card2); border-radius: 50px; height: 12px;
+    overflow: hidden; margin-bottom: 18px;
+  }
+  .progress-bar {
+    height: 100%; border-radius: 50px;
+    background: linear-gradient(90deg, #f59e0b, #8b5cf6); transition: width 0.5s ease;
+  }
+  .progress-info {
+    display: flex; justify-content: space-between;
+    font-size: 0.85rem; color: var(--muted); margin-bottom: 6px;
+  }
+
+  .score-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card); border: 2px solid var(--accent1);
+    border-radius: 50px; padding: 6px 18px;
+    font-weight: 800; font-size: 1rem; color: var(--accent1);
+    float: right; margin-top: -4px;
+  }
+
+  .question-card {
+    background: var(--card); border-radius: var(--radius); padding: 32px;
+    margin-bottom: 20px; border: 1px solid rgba(139,92,246,0.25);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3); position: relative; overflow: hidden;
+  }
+  .question-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  }
+  .q-type-badge {
+    display: inline-block; background: rgba(139,92,246,0.2); color: #c4b5fd;
+    border-radius: 6px; padding: 3px 12px; font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;
+  }
+  .question-text {
+    font-size: 1.3rem; font-weight: 800; line-height: 1.7; margin-bottom: 6px;
+  }
+  .question-text .blank-slot {
+    display: inline-block;
+    background: rgba(245,158,11,0.15);
+    border-bottom: 3px solid var(--accent1);
+    border-radius: 4px;
+    padding: 0 10px;
+    color: var(--accent1);
+    letter-spacing: 1px;
+    min-width: 80px;
+    text-align: center;
+  }
+  .question-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 20px; font-weight: 400; }
+
+  /* Spell input */
+  .spell-input {
+    width: 100%; padding: 16px 20px;
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(139,92,246,0.35);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.15rem; font-weight: 700; letter-spacing: 2px;
+    outline: none; transition: all 0.2s;
+  }
+  .spell-input:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(139,92,246,0.2); }
+  .spell-input.correct { border-color: var(--correct); background: rgba(16,185,129,0.1); }
+  .spell-input.wrong { border-color: var(--wrong); background: rgba(239,68,68,0.08); animation: shake 0.4s; }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 60%{transform:translateX(8px)}
+  }
+
+  .retry-label {
+    display: none; margin-top: 10px;
+    color: #fca5a5; font-size: 0.9rem; font-weight: 700;
+  }
+  .retry-label.show { display: block; }
+
+  /* MCQ */
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+  .option-btn {
+    padding: 16px 18px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    text-align: left; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent2); background: rgba(139,92,246,0.15); transform: translateY(-2px);
+  }
+  .option-btn.correct { border-color: var(--correct); background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .option-btn.wrong   { border-color: var(--wrong);   background: rgba(239,68,68,0.15);  color: #fca5a5; }
+  .option-letter {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; font-weight: 900; flex-shrink: 0;
+  }
+  .correct .option-letter { background: rgba(16,185,129,0.4); }
+  .wrong   .option-letter { background: rgba(239,68,68,0.3); }
+
+  /* Feedback */
+  .feedback {
+    display: none; margin-top: 16px; padding: 14px 18px;
+    border-radius: 12px; font-weight: 700; font-size: 1rem;
+    align-items: center; gap: 10px; flex-direction: column;
+  }
+  .feedback.show { display: flex; }
+  .feedback.correct-fb { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+  .feedback.wrong-fb   { background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.3);  color: #fca5a5; }
+  .feedback-translation { font-size: 0.85rem; opacity: 0.8; font-weight: 400; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  .btn-primary {
+    flex: 1; padding: 16px;
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    border: none; border-radius: 12px; color: white;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1.05rem;
+    cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 15px rgba(109,40,217,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(109,40,217,0.5); }
+  .btn-primary:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .btn-secondary {
+    padding: 16px 24px; background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(255,255,255,0.15); border-radius: 12px;
+    color: var(--muted); font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 1rem; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  /* Start screen */
+  #start-screen { text-align: center; padding: 20px 0 30px; }
+  .start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0; }
+  .mode-card {
+    background: var(--card); border: 2px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius); padding: 28px 20px; cursor: pointer;
+    transition: all 0.25s; text-align: center;
+  }
+  .mode-card:hover { border-color: var(--accent1); transform: translateY(-4px); box-shadow: 0 10px 30px rgba(245,158,11,0.2); }
+  .mode-card .icon { font-size: 2.8rem; margin-bottom: 10px; }
+  .mode-card h3 { font-weight: 800; font-size: 1.1rem; margin-bottom: 6px; }
+  .mode-card p { color: var(--muted); font-size: 0.85rem; }
+
+  /* Streak */
+  .streak-bar { display: flex; gap: 4px; margin: 10px 0 16px; justify-content: center; }
+  .streak-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: rgba(255,255,255,0.1); transition: background 0.3s;
+  }
+
+  /* Result */
+  .result-screen { display: none; text-align: center; padding: 40px 20px; }
+  .result-screen.show { display: block; }
+  .result-emoji { font-size: 5rem; margin-bottom: 16px; animation: bounce 0.6s ease; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+  .result-title {
+    font-size: 2rem; font-weight: 900; margin-bottom: 8px;
+    background: linear-gradient(90deg, #f59e0b, #ec4899);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .result-score { font-size: 3.5rem; font-weight: 900; color: var(--accent1); margin: 16px 0; }
+  .result-stats { display: flex; justify-content: center; gap: 24px; margin: 20px 0 30px; flex-wrap: wrap; }
+  .stat-box { background: var(--card); border-radius: 12px; padding: 16px 24px; border: 1px solid rgba(255,255,255,0.1); }
+  .stat-num { font-size: 1.8rem; font-weight: 900; color: var(--accent2); }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  #quiz-panel { display: none; }
+  #quiz-panel.show { display: block; }
+
+  @media (max-width: 560px) {
+    header h1 { font-size: 1.8rem; }
+    .options-grid { grid-template-columns: 1fr; }
+    .start-grid { grid-template-columns: 1fr; }
+    .question-text { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🌟 英文單字大挑戰</h1>
+    <p>國中二年級英語複習遊戲</p>
+  </header>
+
+  <!-- Start screen -->
+  <div id="start-screen">
+    <div class="start-grid">
+      <div class="mode-card" onclick="startQuiz('spell')">
+        <div class="icon">✏️</div>
+        <h3>拼字練習</h3>
+        <p>看中文，拼出英文<br>答錯要再試一次！20題</p>
+      </div>
+      <div class="mode-card" onclick="startQuiz('mcq')">
+        <div class="icon">🎯</div>
+        <h3>選擇題挑戰</h3>
+        <p>英文句子挖空<br>選出最適合的單字！25題</p>
+      </div>
+    </div>
+    <div class="mode-card" style="max-width:360px;margin:0 auto;" onclick="startQuiz('all')">
+      <div class="icon">🔥</div>
+      <h3>全力衝刺模式</h3>
+      <p>拼字 + 選擇題，一次挑戰！45題</p>
+    </div>
+  </div>
+
+  <!-- Quiz panel -->
+  <div id="quiz-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <button class="btn-secondary" onclick="goHome()" style="padding:8px 16px;font-size:0.85rem;">← 返回</button>
+      <div class="score-badge">⭐ <span id="score-display">0</span></div>
+    </div>
+    <div class="streak-bar" id="streak-bar"></div>
+    <div class="progress-info">
+      <span id="q-counter">第 1 題</span>
+      <span id="q-total">共 20 題</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+    <div class="question-card" id="question-card"></div>
+    <div class="btn-row">
+      <button class="btn-primary" id="submit-btn" onclick="submitAnswer()">確認答案 ✓</button>
+      <button class="btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none;">下一題 →</button>
+    </div>
+  </div>
+
+  <!-- Result screen -->
+  <div class="result-screen" id="result-screen">
+    <div class="result-emoji" id="result-emoji">🏆</div>
+    <div class="result-title" id="result-title">太厲害了！</div>
+    <div class="result-score" id="result-score">100分</div>
+    <div class="result-stats">
+      <div class="stat-box"><div class="stat-num" id="stat-correct">0</div><div class="stat-label">答對題數</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-wrong">0</div><div class="stat-label">答錯題數</div></div>
+      <div class="stat-box"><div class="stat-num" id="stat-pct">0%</div><div class="stat-label">正確率</div></div>
+    </div>
+    <button class="btn-primary" onclick="goHome()" style="max-width:300px;">🔄 再玩一次</button>
+  </div>
+</div>
+
+<script>
+// ===== SPELL DATA =====
+const spellQuestions = [
+  { zh: "島嶼", en: "island" },
+  { zh: "禮物；現在", en: "present" },
+  { zh: "國中", en: "junior high school" },
+  { zh: "課程（課表上的科目）", en: "course" },
+  { zh: "藝術", en: "art" },
+  { zh: "歷史", en: "history" },
+  { zh: "科學", en: "science" },
+  { zh: "課（一堂）", en: "lesson" },
+  { zh: "學科；科目", en: "subject" },
+  { zh: "考試", en: "test" },
+  { zh: "假期（長假）", en: "vacation" },
+  { zh: "假日（例假日）", en: "holiday" },
+  { zh: "教師節", en: "Teacher's Day" },
+  { zh: "節日；慶典", en: "festival" },
+  { zh: "中秋節", en: "Moon Festival" },
+  { zh: "一半", en: "half" },
+  { zh: "四分之一", en: "quarter" },
+  { zh: "噪音；吵鬧聲", en: "noise" },
+  { zh: "表演；節目", en: "show" },
+  { zh: "開始（動詞）", en: "start" },
+  { zh: "停留；待著", en: "stay" },
+  { zh: "女士（尊稱）", en: "Ms." },
+  { zh: "小孩（口語）", en: "kid" },
+  { zh: "小孩（正式）", en: "child" },
+  { zh: "船", en: "boat" },
+  { zh: "地板；樓層", en: "floor" },
+  { zh: "飛盤", en: "frisbee" },
+  { zh: "受傷", en: "hurt" },
+  { zh: "開始（同義詞）", en: "begin" },
+  { zh: "結束；完成", en: "finish" },
+  { zh: "發生", en: "happen" },
+  { zh: "慢跑", en: "jog" },
+  { zh: "跳躍（單腳）", en: "hop" },
+  { zh: "教導（動詞）", en: "teach" },
+  { zh: "重要的", en: "important" },
+  { zh: "健康（名詞）", en: "health" },
+  { zh: "健康的（形容詞）", en: "healthy" },
+  { zh: "虛弱的", en: "weak" },
+  { zh: "糟糕的；很差的", en: "terrible" },
+  { zh: "好笑的；有趣的", en: "funny" },
+  { zh: "許多（a ~ of）", en: "lot" },
+  { zh: "已經", en: "already" },
+  { zh: "剛剛", en: "just" },
+  { zh: "為什麼", en: "why" },
+  { zh: "沙發", en: "couch" },
+  { zh: "給予", en: "give" },
+  { zh: "花園", en: "garden" },
+  { zh: "草地", en: "grass" },
+  { zh: "冰箱", en: "refrigerator" },
+  { zh: "警察（機構）", en: "police" },
+  { zh: "官員；警察（個人）", en: "officer" },
+  { zh: "女演員", en: "actress" },
+  { zh: "作家", en: "writer" },
+  { zh: "記者", en: "reporter" },
+  { zh: "漁夫", en: "fisherman" },
+  { zh: "工廠", en: "factory" },
+  { zh: "再次；又", en: "again" },
+  { zh: "郵件", en: "mail" },
+  { zh: "郵差", en: "mailman" },
+  { zh: "手套", en: "glove" },
+  { zh: "戒指；電話鈴聲", en: "ring" },
+  { zh: "繩子", en: "rope" },
+  { zh: "藥物", en: "medicine" },
+  { zh: "胃；肚子", en: "stomach" },
+  { zh: "發燒", en: "fever" },
+  { zh: "喉嚨", en: "throat" },
+  { zh: "痠痛的", en: "sore" },
+  { zh: "語言", en: "language" },
+  { zh: "樂隊；帶子", en: "band" },
+  { zh: "鼓", en: "drum" },
+  { zh: "野餐", en: "picnic" },
+  { zh: "山羊", en: "goat" },
+  { zh: "玫瑰", en: "rose" },
+  { zh: "外國人", en: "foreigner" },
+  { zh: "電子郵件", en: "email" },
+  { zh: "蜂蜜；親愛的", en: "honey" },
+  { zh: "親愛的（書信開頭）", en: "dear" },
+  { zh: "常見的；普通的", en: "common" },
+  { zh: "小的；一點點的", en: "little" },
+  { zh: "筆直的", en: "straight" },
+];
+
+// ===== MCQ DATA =====
+// sentence: English sentence with ___ for blank
+// answer: correct word/phrase (as it appears in options)
+// options: exactly 4 choices
+// zh: Chinese translation of the full sentence (shown after answering)
+const mcqQuestions = [
+  {
+    sentence: "My favorite ___ at school is art because I love drawing.",
+    answer: "subject",
+    options: ["subject", "lesson", "test", "noise"],
+    zh: "我在學校最喜歡的學科是美術，因為我熱愛畫畫。"
+  },
+  {
+    sentence: "We have a long ___ in summer, so we can travel.",
+    answer: "vacation",
+    options: ["vacation", "holiday", "festival", "course"],
+    zh: "我們暑假有很長的假期，所以可以去旅行。"
+  },
+  {
+    sentence: "Her throat is very ___, so she can hardly speak.",
+    answer: "sore",
+    options: ["sore", "weak", "funny", "healthy"],
+    zh: "她的喉嚨很痠痛，幾乎說不出話來。"
+  },
+  {
+    sentence: "A terrible accident ___ on the way to school this morning.",
+    answer: "happened",
+    options: ["happened", "finished", "began", "taught"],
+    zh: "今天早上上學途中發生了一起嚴重的事故。"
+  },
+  {
+    sentence: "People eat mooncakes and look at the moon during the ___.",
+    answer: "Moon Festival",
+    options: ["Moon Festival", "Teacher's Day", "vacation", "holiday"],
+    zh: "中秋節期間，人們吃月餅並賞月。"
+  },
+  {
+    sentence: "The ___ ran fast to catch the thief on the street.",
+    answer: "police officer",
+    options: ["police officer", "fisherman", "reporter", "mailman"],
+    zh: "警察在街上快跑去追那個小偷。"
+  },
+  {
+    sentence: "I ___ in the park every morning to stay healthy.",
+    answer: "jog",
+    options: ["jog", "hop", "finish", "stay"],
+    zh: "我每天早上在公園慢跑以保持健康。"
+  },
+  {
+    sentence: "The little ___ is crying because he lost his toy.",
+    answer: "kid",
+    options: ["kid", "foreigner", "actress", "goat"],
+    zh: "那個小孩在哭，因為他弄丟了玩具。"
+  },
+  {
+    sentence: "He has a ___ and needs to rest in bed.",
+    answer: "fever",
+    options: ["fever", "medicine", "rope", "drum"],
+    zh: "他發燒了，需要躺在床上休息。"
+  },
+  {
+    sentence: "Please ___ me the salt — I need it for cooking.",
+    answer: "give",
+    options: ["give", "teach", "start", "happen"],
+    zh: "請把鹽遞給我——我做菜需要它。"
+  },
+  {
+    sentence: "The doctor told him to take this ___ three times a day.",
+    answer: "medicine",
+    options: ["medicine", "rope", "glove", "ring"],
+    zh: "醫生告訴他每天服用這種藥三次。"
+  },
+  {
+    sentence: "The famous ___ will star in three new movies this year.",
+    answer: "actress",
+    options: ["actress", "writer", "fisherman", "officer"],
+    zh: "這位著名的女演員今年將主演三部新電影。"
+  },
+  {
+    sentence: "It is ___ to eat vegetables and exercise every day.",
+    answer: "important",
+    options: ["important", "terrible", "funny", "common"],
+    zh: "每天吃蔬菜和運動是很重要的。"
+  },
+  {
+    sentence: "The children are playing in the ___ after school.",
+    answer: "garden",
+    options: ["garden", "factory", "couch", "floor"],
+    zh: "孩子們放學後在花園裡玩耍。"
+  },
+  {
+    sentence: "Many ___ visit Taiwan and enjoy the night markets.",
+    answer: "foreigners",
+    options: ["foreigners", "fishermen", "reporters", "officers"],
+    zh: "許多外國人來台灣遊覽並享用夜市美食。"
+  },
+  {
+    sentence: "I have ___ eaten dinner, so I am not hungry now.",
+    answer: "already",
+    options: ["already", "just", "again", "why"],
+    zh: "我已經吃過晚飯了，所以現在不餓。"
+  },
+  {
+    sentence: "The workers in the ___ make shoes all day long.",
+    answer: "factory",
+    options: ["factory", "garden", "boat", "floor"],
+    zh: "工廠裡的工人整天都在製作鞋子。"
+  },
+  {
+    sentence: "The school ___ starts at eight o'clock every morning.",
+    answer: "show",
+    options: ["show", "test", "lesson", "noise"],
+    zh: "學校的表演每天早上八點開始。"
+  },
+  {
+    sentence: "I ___ arrived at school, but the teacher is already there.",
+    answer: "just",
+    options: ["just", "already", "again", "why"],
+    zh: "我剛剛到學校，但老師已經在那裡了。"
+  },
+  {
+    sentence: "The rock ___ played the drums loudly at the concert.",
+    answer: "band",
+    options: ["band", "rope", "drum", "ring"],
+    zh: "那個搖滾樂隊在演唱會上大聲打鼓。"
+  },
+  {
+    sentence: "She is very ___ after being sick for a week.",
+    answer: "weak",
+    options: ["weak", "healthy", "sore", "straight"],
+    zh: "生病一週後，她的身體非常虛弱。"
+  },
+  {
+    sentence: "There is a lot of food in the ___, so we don't need to go shopping.",
+    answer: "refrigerator",
+    options: ["refrigerator", "couch", "floor", "garden"],
+    zh: "冰箱裡有很多食物，所以我們不需要去買東西。"
+  },
+  {
+    sentence: "The ___ delivers letters and packages to our house every morning.",
+    answer: "mailman",
+    options: ["mailman", "fisherman", "reporter", "actor"],
+    zh: "郵差每天早上把信件和包裹送到我們家。"
+  },
+  {
+    sentence: "We had a fun ___ by the lake and ate sandwiches.",
+    answer: "picnic",
+    options: ["picnic", "festival", "vacation", "lesson"],
+    zh: "我們在湖邊愉快地野餐，吃了三明治。"
+  },
+  {
+    sentence: "Eating well and sleeping enough is good for your ___.",
+    answer: "health",
+    options: ["health", "healthy", "holiday", "history"],
+    zh: "飲食均衡、充足睡眠對你的健康有益。"
+  },
+];
+
+// ===== STATE =====
+let mode = '';
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let spellState = null; // { attempts, wrongOnce }
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function goHome() {
+  document.getElementById('start-screen').style.display = '';
+  document.getElementById('quiz-panel').className = '';
+  document.getElementById('result-screen').className = 'result-screen';
+}
+
+function startQuiz(m) {
+  mode = m; score = 0; correctCount = 0; wrongCount = 0; currentIndex = 0;
+  let spells = shuffle(spellQuestions).slice(0, 20).map(q => ({ ...q, type: 'spell' }));
+  let mcqs   = shuffle(mcqQuestions).slice(0, 25).map(q => ({ ...q, type: 'mcq' }));
+  if (m === 'spell') questions = spells;
+  else if (m === 'mcq') questions = mcqs;
+  else questions = [...spells, ...mcqs];
+
+  document.getElementById('q-total').textContent = `共 ${questions.length} 題`;
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-panel').className = 'show';
+  document.getElementById('score-display').textContent = '0';
+  initStreakBar();
+  renderQuestion();
+}
+
+function initStreakBar() {
+  const bar = document.getElementById('streak-bar');
+  const count = Math.min(questions.length, 10);
+  bar.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const d = document.createElement('div');
+    d.className = 'streak-dot';
+    d.id = `dot-${i}`;
+    bar.appendChild(d);
+  }
+}
+
+function updateStreakDot(idx, correct) {
+  const dot = document.getElementById(`dot-${idx % 10}`);
+  if (!dot) return;
+  dot.style.background = correct ? '#f59e0b' : '#ef4444';
+  dot.style.boxShadow  = correct ? '0 0 8px #f59e0b' : 'none';
+}
+
+function renderQuestion() {
+  spellState = null;
+  const q = questions[currentIndex];
+  document.getElementById('q-counter').textContent = `第 ${currentIndex + 1} 題`;
+  document.getElementById('progress-bar').style.width = `${(currentIndex / questions.length) * 100}%`;
+  document.getElementById('submit-btn').style.display = q.type === 'spell' ? '' : 'none';
+  document.getElementById('next-btn').style.display = 'none';
+
+  if (q.type === 'spell') renderSpell(q);
+  else renderMCQ(q);
+}
+
+// ---------- SPELL ----------
+function renderSpell(q) {
+  spellState = { wrongOnce: false };
+  document.getElementById('question-card').innerHTML = `
+    <div class="q-type-badge">✏️ 拼字題</div>
+    <div class="question-text">「${q.zh}」的英文怎麼拼？</div>
+    <div class="question-sub">請輸入完整的英文單字（不分大小寫）</div>
+    <input class="spell-input" id="spell-input" type="text"
+      placeholder="在這裡輸入英文..."
+      autocomplete="off" autocorrect="off" spellcheck="false"
+      onkeydown="if(event.key==='Enter')submitAnswer()">
+    <div class="retry-label" id="retry-label">❌ 答錯了！請再輸入一次正確答案：</div>
+    <div class="feedback" id="feedback"></div>
+  `;
+  setTimeout(() => { const i = document.getElementById('spell-input'); if(i) i.focus(); }, 80);
+}
+
+function submitAnswer() {
+  const q = questions[currentIndex];
+  if (q.type !== 'spell') return;
+  const input = document.getElementById('spell-input');
+  if (!input || input.disabled) return;
+
+  const val = input.value.trim().toLowerCase();
+  const correct = val === q.en.toLowerCase();
+
+  if (correct) {
+    // correct!
+    input.classList.remove('wrong');
+    input.classList.add('correct');
+    input.disabled = true;
+    const wasWrong = spellState.wrongOnce;
+    showSpellFeedback(true, q.en);
+    recordAnswer(!wasWrong); // full credit only if first attempt
+  } else {
+    // wrong — shake and ask to retry
+    input.classList.add('wrong');
+    input.value = '';
+    setTimeout(() => input.classList.remove('wrong'), 450);
+
+    if (!spellState.wrongOnce) {
+      // first wrong attempt
+      spellState.wrongOnce = true;
+      const retryLabel = document.getElementById('retry-label');
+      retryLabel.classList.add('show');
+      retryLabel.textContent = `❌ 答錯了！正確答案是「${q.en}」，請再輸入一次：`;
+      input.placeholder = `再輸入一次…`;
+      input.focus();
+    } else {
+      // still wrong on retry — just shake again, keep waiting
+      input.focus();
+    }
+  }
+}
+
+function showSpellFeedback(correct, answer) {
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback show ${correct ? 'correct-fb' : 'wrong-fb'}`;
+  if (correct && !spellState.wrongOnce) {
+    const cheers = ['🎉 答對了！太棒了！', '✨ 完美！繼續保持！', '🔥 答對！你真厲害！', '🌟 正確！你是英文高手！'];
+    fb.innerHTML = cheers[Math.floor(Math.random() * cheers.length)];
+  } else if (correct && spellState.wrongOnce) {
+    fb.innerHTML = '👍 答對了！不過下次第一次就要拼對喔！';
+  }
+}
+
+// ---------- MCQ ----------
+function renderMCQ(q) {
+  // Build sentence with highlighted blank
+  const displaySentence = q.sentence.replace('___', '<span class="blank-slot">___</span>');
+  const letters = ['A','B','C','D'];
+  const opts = shuffle(q.options);
+  const optHtml = opts.map((o, i) => `
+    <button class="option-btn" id="opt-${i}" onclick="selectOption(this,'${o.replace(/'/g,"\\'")}','${q.answer.replace(/'/g,"\\'")}')">
+      <span class="option-letter">${letters[i]}</span>
+      <span>${o}</span>
+    </button>`).join('');
+
+  document.getElementById('question-card').innerHTML = `
+    <div class="q-type-badge">🎯 選擇題</div>
+    <div class="question-text">${displaySentence}</div>
+    <div class="question-sub">選出填入空格最適合的單字：</div>
+    <div class="options-grid">${optHtml}</div>
+    <div class="feedback" id="feedback"></div>
+  `;
+}
+
+function selectOption(btn, chosen, answer) {
+  // Prevent double-click
+  if (document.getElementById('next-btn').style.display === '') return;
+
+  const correct = chosen.trim().toLowerCase() === answer.trim().toLowerCase();
+  btn.classList.add(correct ? 'correct' : 'wrong');
+
+  if (!correct) {
+    document.querySelectorAll('.option-btn').forEach(b => {
+      if (b.querySelector('span:last-child').textContent.trim().toLowerCase() === answer.toLowerCase())
+        b.classList.add('correct');
+    });
+  }
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+  // Show feedback with translation
+  const q = questions[currentIndex];
+  const fb = document.getElementById('feedback');
+  fb.className = `feedback show ${correct ? 'correct-fb' : 'wrong-fb'}`;
+  if (correct) {
+    const cheers = ['🎉 答對了！太棒了！','✨ 完美！繼續保持！','🔥 答對！你真厲害！','🌟 正確！你是英文高手！'];
+    fb.innerHTML = `<span>${cheers[Math.floor(Math.random()*cheers.length)]}</span>
+      <span class="feedback-translation">📖 ${q.zh}</span>`;
+  } else {
+    fb.innerHTML = `<span>❌ 答錯了！正確答案是：<strong>${answer}</strong></span>
+      <span class="feedback-translation">📖 ${q.zh}</span>`;
+  }
+
+  recordAnswer(correct);
+}
+
+function recordAnswer(correct) {
+  updateStreakDot(currentIndex, correct);
+  if (correct) { correctCount++; score += 10; }
+  else { wrongCount++; }
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('submit-btn').style.display = 'none';
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = '';
+  nextBtn.textContent = currentIndex + 1 >= questions.length ? '查看結果 🏆' : '下一題 →';
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= questions.length) showResult();
+  else {
+    if (currentIndex % 10 === 0) initStreakBar();
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quiz-panel').className = '';
+  const pct = Math.round((correctCount / questions.length) * 100);
+  let emoji, title;
+  if (pct >= 90) { emoji='🏆'; title='超級英雄！實力超強！'; }
+  else if (pct >= 75) { emoji='🌟'; title='非常優秀！繼續加油！'; }
+  else if (pct >= 60) { emoji='😊'; title='還不錯喔！再練習一下！'; }
+  else { emoji='📚'; title='需要多複習一下！'; }
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-score').textContent = `${score} 分`;
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = wrongCount;
+  document.getElementById('stat-pct').textContent = `${pct}%`;
+  document.getElementById('result-screen').className = 'result-screen show';
+}
+</script>
+</body>
+</html>
